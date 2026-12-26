@@ -25,7 +25,7 @@ import { COLLECTION_SCHEDULE } from '../../src/shared/schedule.js';
 const APP_PORT = 8080;
 const ORIGIN_HEADER = 'X-Code-Pulse-Origin';
 const PUBLIC_DOMAIN = 'code-pulse.whchoi.net';
-const CERTIFICATE_ARN = 'arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7';
+const CERTIFICATE_ID = '7d53182a-2a2a-4225-a319-4f94030561b7';
 const MODEL_ID = 'global.anthropic.claude-haiku-5-5';
 const FOUNDATION_MODEL_ID = 'anthropic.claude-haiku-5-5';
 const GUARDDUTY_REPOSITORY_ARN = 'arn:aws:ecr:ap-northeast-2:914738172881:repository/aws-guardduty-agent-fargate';
@@ -40,7 +40,7 @@ export class CodePulseStack extends Stack {
     const staticRouting = ![false, 'false'].includes(this.node.tryGetContext('staticRouting'));
     const retainedWebImage: unknown = this.node.tryGetContext('retainedWebImage');
     const retainedImageParts = typeof retainedWebImage === 'string'
-      ? retainedWebImage.match(/^061525506239\.dkr\.ecr\.ap-northeast-2\.amazonaws\.com\/([a-z0-9][a-z0-9._/-]+)(?::([a-zA-Z0-9_.-]+)|@(sha256:[a-f0-9]{64}))$/) : null;
+      ? retainedWebImage.match(new RegExp(String.raw`^${this.account}\.dkr\.ecr\.ap-northeast-2\.amazonaws\.com/([a-z0-9][a-z0-9._/-]+)(?::([a-zA-Z0-9_.-]+)|@(sha256:[a-f0-9]{64}))$`)) : null;
     if (retainedWebImage !== undefined && !retainedImageParts) {
       throw new Error('retainedWebImage must refer to the existing Code Pulse ECR image.');
     }
@@ -282,7 +282,8 @@ export class CodePulseStack extends Stack {
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: 'Code Pulse official changelog briefings',
       domainNames: [PUBLIC_DOMAIN],
-      certificate: acm.Certificate.fromCertificateArn(this, 'PublicCertificate', CERTIFICATE_ARN),
+      certificate: acm.Certificate.fromCertificateArn(this, 'PublicCertificate',
+        `arn:aws:acm:us-east-1:${this.account}:certificate/${CERTIFICATE_ID}`),
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       defaultRootObject: staticRouting ? 'pages/ko/index.html' : undefined,
       defaultBehavior: { ...(staticRouting ? staticBehavior : publicBehavior), cachePolicy: sharedCache },

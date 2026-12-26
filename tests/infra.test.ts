@@ -42,7 +42,7 @@ function actions(statement: Statement): string[] {
 beforeAll(() => {
   const app = new App({ outdir: outputDirectory });
   stack = new CodePulseStack(app, 'CodePulse', {
-    env: { account: '061525506239', region: 'ap-northeast-2' },
+    env: { account: '123456789012', region: 'ap-northeast-2' },
   });
   Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
   template = Template.fromStack(stack);
@@ -331,7 +331,7 @@ describe('private Fargate runtime and storage isolation', () => {
     for (const statement of modelStatements) expect(actions(statement)).toEqual(['bedrock:InvokeModel']);
     const inferenceProfile = modelStatements.find(statement => JSON.stringify(statement.Resource).includes('inference-profile/'))!;
     expect(JSON.stringify(inferenceProfile.Resource))
-      .toContain(':bedrock:ap-northeast-2:061525506239:inference-profile/global.anthropic.claude-haiku-5-5');
+      .toContain(':bedrock:ap-northeast-2:123456789012:inference-profile/global.anthropic.claude-haiku-5-5');
     expect(JSON.stringify(inferenceProfile.Resource)).not.toContain('*');
     expect(Array.isArray(inferenceProfile.Resource)).toBe(false);
     const foundationModel = modelStatements.find(statement => JSON.stringify(statement.Resource).includes('foundation-model/'))!;
@@ -386,7 +386,7 @@ describe('scheduled collection and monitoring', () => {
     const role = template.toJSON().Resources[roleId];
     expect(role.Properties.AssumeRolePolicyDocument.Statement[0]).toMatchObject({
       Principal: { Service: 'scheduler.amazonaws.com' },
-      Condition: { StringEquals: { 'aws:SourceAccount': '061525506239' }, ArnEquals: { 'aws:SourceArn': expect.anything() } },
+      Condition: { StringEquals: { 'aws:SourceAccount': '123456789012' }, ArnEquals: { 'aws:SourceArn': expect.anything() } },
     });
   });
 
@@ -439,7 +439,7 @@ describe('edge caching and operational outputs', () => {
     expect(distribution.Properties.DistributionConfig).toMatchObject({
       Aliases: ['code-pulse.whchoi.net'],
       ViewerCertificate: {
-        AcmCertificateArn: 'arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7',
+        AcmCertificateArn: 'arn:aws:acm:us-east-1:123456789012:certificate/7d53182a-2a2a-4225-a319-4f94030561b7',
         MinimumProtocolVersion: 'TLSv1.2_2021',
         SslSupportMethod: 'sni-only',
       },
@@ -661,9 +661,9 @@ describe('private pre-rendered site delivery', () => {
 it('can provision static delivery while retaining the currently served web image', () => {
   const directory = mkdtempSync(join(tmpdir(), 'code-pulse-stage-'));
   try {
-    const retained = '061525506239.dkr.ecr.ap-northeast-2.amazonaws.com/cdk-hnb659fds-container-assets-061525506239-ap-northeast-2:old-build';
+    const retained = '123456789012.dkr.ecr.ap-northeast-2.amazonaws.com/cdk-hnb659fds-container-assets-123456789012-ap-northeast-2:old-build';
     const app = new App({ outdir: directory, context: { staticRouting: 'false', retainedWebImage: retained } });
-    const staged = new CodePulseStack(app, 'CodePulse', { env: { account: '061525506239', region: 'ap-northeast-2' } });
+    const staged = new CodePulseStack(app, 'CodePulse', { env: { account: '123456789012', region: 'ap-northeast-2' } });
     Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
     const result = Template.fromStack(staged);
     // Changing a published function in place can rewrite a request before the
@@ -675,7 +675,7 @@ it('can provision static delivery while retaining the currently served web image
     }
     const definitions = Object.values(result.findResources('AWS::ECS::TaskDefinition')) as Resource[];
     const web = definitions.find(definition => definition.Properties.ContainerDefinitions[0].Name === 'web')!;
-    expect(JSON.stringify(web.Properties.ContainerDefinitions[0].Image)).toContain('container-assets-061525506239-ap-northeast-2:old-build');
+    expect(JSON.stringify(web.Properties.ContainerDefinitions[0].Image)).toContain('container-assets-123456789012-ap-northeast-2:old-build');
     const config = (Object.values(result.findResources('AWS::CloudFront::Distribution'))[0] as Resource).Properties.DistributionConfig;
     expect(config.Origins.find((origin: any) => origin.Id === config.DefaultCacheBehavior.TargetOriginId).CustomOriginConfig).toBeDefined();
     const execution = web.Properties.ExecutionRoleArn['Fn::GetAtt'][0];

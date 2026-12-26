@@ -1,6 +1,6 @@
 # Code Pulse 인프라 구현 보고서
 
-2026-10-07에 계정 `061525506239`, 리전 `ap-northeast-2`를 대상으로 CDK 구현과 로컬 검증을 진행했다. 이 작업에서는 AWS 리소스를 배포하지 않았다. 외부 작업은 공식 문서와 기존 라우트 테이블의 읽기 전용 조회였다.
+2026-10-07에 계정 `123456789012`, 리전 `ap-northeast-2`를 대상으로 CDK 구현과 로컬 검증을 진행했다. 이 작업에서는 AWS 리소스를 배포하지 않았다. 외부 작업은 공식 문서와 기존 라우트 테이블의 읽기 전용 조회였다.
 
 구현 파일은 `infra/bin/app.ts`, `infra/lib/stack.ts`, `cdk.json`, `cdk.context.json`, `Dockerfile`, `.dockerignore`, `tests/infra.test.ts`다. 애플리케이션과 패키지 파일은 부모 작업에서 관리한다.
 
@@ -160,7 +160,7 @@ arn:aws:ecr:ap-northeast-2:914738172881:repository/aws-guardduty-agent-fargate
 
 수집 역할의 `bedrock:InvokeModel` 대상은 다음 두 범위로 제한한다.
 
-- 추론 프로필: `arn:aws:bedrock:ap-northeast-2:061525506239:inference-profile/global.anthropic.claude-haiku-5-5`
+- 추론 프로필: `arn:aws:bedrock:ap-northeast-2:123456789012:inference-profile/global.anthropic.claude-haiku-5-5`
 - foundation model: `arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5`
 
 foundation model의 리전 와일드카드는 기존 글로벌 추론 동작을 유지한다. 모델 ID에는 와일드카드를 쓰지 않으며, `bedrock:InferenceProfileArn` 조건은 위 Haiku 5.5 프로필과 정확히 일치해야 한다. Haiku 4.5의 권한과 환경변수 fallback은 남기지 않았다. 합성된 템플릿 전체에 이전 `claude-haiku-4-5` 모델 식별자가 없는 것도 확인했다.

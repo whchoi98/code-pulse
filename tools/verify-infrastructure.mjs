@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs, promisify } from 'node:util';
+import { deployAccount, publicReport } from './deploy-account.mjs';
 
 const { values: options } = parseArgs({ options: {
   output: { type: 'string', default: 'docs/infrastructure-verification.json' },
@@ -19,13 +20,14 @@ assert.equal(outputs.StaticRoutingEnabled, 'true',
 const SITE_HOSTNAME = 'code-pulse.whchoi.net';
 const SITE_URL = `https://${SITE_HOSTNAME}`;
 const CERTIFICATE_REGION = 'us-east-1';
-const CERTIFICATE_ARN = 'arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7';
+const ACCOUNT = deployAccount();
+const CERTIFICATE_ARN = `arn:aws:acm:us-east-1:${ACCOUNT}:certificate/7d53182a-2a2a-4225-a319-4f94030561b7`;
 assert.equal(outputs.SiteUrl, SITE_URL, 'The deployed site URL must use the canonical custom hostname.');
 const PRESENCE_CACHE_POLICY = '4135ea2d-6df8-44a3-9df3-4b5a84be39ad';
 const PRESENCE_ORIGIN_POLICY = '216adef6-5c7f-47e4-b989-5492eafa07d3';
 const IMMUTABLE_CACHE_POLICY = '658327ea-f89d-4fab-a63d-7e88639e58f6';
 const PRESENCE_ACTIONS = ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:UpdateItem'];
-const distributionArn = `arn:aws:cloudfront::061525506239:distribution/${outputs.DistributionId}`;
+const distributionArn = `arn:aws:cloudfront::${ACCOUNT}:distribution/${outputs.DistributionId}`;
 const dataBucketArn = `arn:aws:s3:::${outputs.DataBucketName}`;
 const siteBucketArn = `arn:aws:s3:::${outputs.SiteBucketName}`;
 const values = value => value === undefined ? [] : Array.isArray(value) ? value : [value];
@@ -158,8 +160,8 @@ function functionArn(logicalPrefix) {
   const identifier = matches[0].PhysicalResourceId;
   assert.ok(typeof identifier === 'string' && identifier.length > 0,
     `The ${logicalPrefix} function physical identifier is missing.`);
-  const arn = identifier.startsWith('arn:') ? identifier : `arn:aws:cloudfront::061525506239:function/${identifier}`;
-  assert.ok(arn.startsWith('arn:aws:cloudfront::061525506239:function/'),
+  const arn = identifier.startsWith('arn:') ? identifier : `arn:aws:cloudfront::${ACCOUNT}:function/${identifier}`;
+  assert.ok(arn.startsWith(`arn:aws:cloudfront::${ACCOUNT}:function/`),
     `The ${logicalPrefix} function must belong to the expected AWS account.`);
   return arn;
 }
@@ -288,7 +290,7 @@ assert.ok(siteStatements.filter(statement => statement.Effect === 'Allow').every
   && statement.NotPrincipal === undefined),
 'The site bucket resource policy may grant access only to CloudFront; task access belongs in the scoped identity policies.');
 assert.equal(first.presenceTable.TableName, outputs.PresenceTableName);
-assert.equal(first.presenceTable.TableArn, `arn:aws:dynamodb:ap-northeast-2:061525506239:table/${outputs.PresenceTableName}`);
+assert.equal(first.presenceTable.TableArn, `arn:aws:dynamodb:ap-northeast-2:${ACCOUNT}:table/${outputs.PresenceTableName}`);
 assert.equal(first.presenceTable.TableStatus, 'ACTIVE');
 assert.equal(first.presenceTable.BillingModeSummary?.BillingMode, 'PAY_PER_REQUEST');
 assert.deepEqual([...first.presenceTable.KeySchema].sort((a, b) => a.AttributeName.localeCompare(b.AttributeName)),
@@ -421,7 +423,7 @@ verifyS3Grants(policies.worker, new Set([
 // UpdateItem; it is not an additional IAM action.
 const modelStatements = policies.worker
   .filter(statement => [statement.Action].flat().some(action => action.startsWith('bedrock:')));
-const profileArn = `arn:aws:bedrock:ap-northeast-2:061525506239:inference-profile/${modelId}`;
+const profileArn = `arn:aws:bedrock:ap-northeast-2:${ACCOUNT}:inference-profile/${modelId}`;
 assert.equal(modelStatements.length, 2);
 assert.ok(modelStatements.every(statement => statement.Effect === 'Allow'
   && [statement.Action].flat().length === 1 && [statement.Action].flat()[0] === 'bedrock:InvokeModel'));
@@ -570,5 +572,5 @@ const report = {
     webModel: { modelId, actions: ['bedrock:InvokeModelWithResponseStream'], profileArn, foundationModelConditionVerified: true },
   },
 };
-await writeFile(options.output, JSON.stringify(report, null, 2));
+await writeFile(options.output, publicReport(report));
 console.log(JSON.stringify(report));

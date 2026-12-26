@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { parseArgs, promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
+import { deployAccount } from './deploy-account.mjs';
 
 const run = promisify(execFile);
 const { values } = parseArgs({
@@ -32,7 +33,7 @@ const outputs = JSON.parse(await readFile('cdk-outputs.json', 'utf8')).CodePulse
 for (const name of ['ClusterName', 'WorkerTaskDefinitionArn', 'WorkerSecurityGroupId', 'PrivateSubnetIds']) {
   if (typeof outputs?.[name] !== 'string' || !outputs[name]) throw new Error(`스택 출력이 없습니다: ${name}`);
 }
-if (!outputs.WorkerTaskDefinitionArn.startsWith('arn:aws:ecs:ap-northeast-2:061525506239:task-definition/')) {
+if (!outputs.WorkerTaskDefinitionArn.startsWith(`arn:aws:ecs:ap-northeast-2:${deployAccount()}:task-definition/`)) {
   throw new Error('이 프로젝트의 배포 계정과 리전에 해당하는 태스크가 아닙니다.');
 }
 const region = 'ap-northeast-2';
@@ -61,7 +62,7 @@ if (values['dry-run']) {
     return JSON.parse(stdout);
   };
   const identity = await aws(['sts', 'get-caller-identity']);
-  if (identity.Account !== '061525506239') throw new Error('현재 AWS 계정이 배포 계정과 다릅니다.');
+  if (identity.Account !== deployAccount()) throw new Error('현재 AWS 계정이 배포 계정과 다릅니다.');
   const response = await aws(['ecs', 'run-task', '--cli-input-json', JSON.stringify(input)]);
   if (response.failures?.length || !response.tasks?.[0]?.taskArn) {
     throw new Error(`수집 태스크를 시작하지 못했습니다: ${JSON.stringify(response.failures)}`);

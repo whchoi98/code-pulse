@@ -10,7 +10,7 @@
       "code-pulse.whchoi.net"
     ],
     "ViewerCertificate": {
-      "ACMCertificateArn": "arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7",
+      "ACMCertificateArn": "arn:aws:acm:us-east-1:123456789012:certificate/7d53182a-2a2a-4225-a319-4f94030561b7",
       "CloudFrontDefaultCertificate": false,
       "MinimumProtocolVersion": "TLSv1.2_2021",
       "SSLSupportMethod": "sni-only"
@@ -19,7 +19,7 @@
     "DefaultPolicy": "41f8e69b-3dbd-41f9-923e-bfcc10b78fd1",
     "DefaultFunctionAssociations": [
       {
-        "FunctionARN": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+        "FunctionARN": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
         "EventType": "viewer-request"
       }
     ],
@@ -48,7 +48,7 @@
         "Origin": "CodePulseDistributionOrigin1EF18B7F4",
         "FunctionAssociations": [
           {
-            "FunctionARN": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+            "FunctionARN": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
             "EventType": "viewer-request"
           }
         ]
@@ -65,7 +65,7 @@
         "Origin": "CodePulseDistributionOrigin1EF18B7F4",
         "FunctionAssociations": [
           {
-            "FunctionARN": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+            "FunctionARN": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
             "EventType": "viewer-request"
           }
         ]
@@ -82,7 +82,7 @@
         "Origin": "CodePulseDistributionOrigin1EF18B7F4",
         "FunctionAssociations": [
           {
-            "FunctionARN": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+            "FunctionARN": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
             "EventType": "viewer-request"
           }
         ]
@@ -99,7 +99,7 @@
         "Origin": "CodePulseDistributionOrigin1EF18B7F4",
         "FunctionAssociations": [
           {
-            "FunctionARN": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+            "FunctionARN": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
             "EventType": "viewer-request"
           }
         ]
@@ -116,7 +116,7 @@
         "Origin": "CodePulseDistributionOrigin1EF18B7F4",
         "FunctionAssociations": [
           {
-            "FunctionARN": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+            "FunctionARN": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
             "EventType": "viewer-request"
           }
         ]
@@ -130,14 +130,14 @@
       "code-pulse.whchoi.net"
     ],
     "viewerCertificate": {
-      "ACMCertificateArn": "arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7",
+      "ACMCertificateArn": "arn:aws:acm:us-east-1:123456789012:certificate/7d53182a-2a2a-4225-a319-4f94030561b7",
       "CloudFrontDefaultCertificate": false,
       "MinimumProtocolVersion": "TLSv1.2_2021",
       "SSLSupportMethod": "sni-only"
     },
     "certificate": {
       "region": "us-east-1",
-      "CertificateArn": "arn:aws:acm:us-east-1:061525506239:certificate/7d53182a-2a2a-4225-a319-4f94030561b7",
+      "CertificateArn": "arn:aws:acm:us-east-1:123456789012:certificate/7d53182a-2a2a-4225-a319-4f94030561b7",
       "Status": "ISSUED",
       "DomainName": "*.whchoi.net",
       "SubjectAlternativeNames": [
@@ -145,7 +145,7 @@
       ]
     },
     "redirectFunction": {
-      "arn": "arn:aws:cloudfront::061525506239:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
+      "arn": "arn:aws:cloudfront::123456789012:function/ap-northeast-2CodePulseCanonicalHostC24230AA",
       "eventType": "viewer-request",
       "behaviorPaths": [
         "*",
@@ -181,7 +181,7 @@
     }
   ],
   "webTaskArns": [
-    "arn:aws:ecs:ap-northeast-2:061525506239:task/CodePulse-ClusterEB0386A7-vgzNxE18nT12/ada7340ba87849ddb524555027d68823"
+    "arn:aws:ecs:ap-northeast-2:123456789012:task/CodePulse-ClusterEB0386A7-vgzNxE18nT12/ada7340ba87849ddb524555027d68823"
   ],
   "guardDutyRunning": true,
   "healthyTargets": 1,
@@ -196,7 +196,7 @@
   "originTokenMatched": true,
   "collector": {
     "modelId": "global.anthropic.claude-haiku-5-5",
-    "taskDefinition": "arn:aws:ecs:ap-northeast-2:061525506239:task-definition/CodePulseWorkerTask14FE9E2F:3",
+    "taskDefinition": "arn:aws:ecs:ap-northeast-2:123456789012:task-definition/CodePulseWorkerTask14FE9E2F:3",
     "modelPolicyVerified": true
   },
   "schedule": {
@@ -224,7 +224,7 @@
   "presence": {
     "table": {
       "name": "CodePulse-PresenceTable3ADAA3E7-DODDVNJWV4YM",
-      "arn": "arn:aws:dynamodb:ap-northeast-2:061525506239:table/CodePulse-PresenceTable3ADAA3E7-DODDVNJWV4YM",
+      "arn": "arn:aws:dynamodb:ap-northeast-2:123456789012:table/CodePulse-PresenceTable3ADAA3E7-DODDVNJWV4YM",
       "status": "ACTIVE",
       "keys": {
         "partition": "pk",
@@ -276,7 +276,7 @@
         "dynamodb:Query",
         "dynamodb:UpdateItem"
       ],
-      "tableArn": "arn:aws:dynamodb:ap-northeast-2:061525506239:table/CodePulse-PresenceTable3ADAA3E7-DODDVNJWV4YM",
+      "tableArn": "arn:aws:dynamodb:ap-northeast-2:123456789012:table/CodePulse-PresenceTable3ADAA3E7-DODDVNJWV4YM",
       "collectorRole": "CodePulse-WorkerTaskRole013F226A-GNepn2UbdApV",
       "collectorDynamoAllowPermissions": false,
       "includedManagedPolicies": true

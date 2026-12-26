@@ -34,7 +34,7 @@ npm run collect -- --since 2026-01-01 --max-summaries 300
 
 `--since`는 해당 날짜의 UTC 00:00부터 포함합니다. 최근 며칠만 확인하려면 `--days 45`를 사용하며 두 옵션은 함께 지정할 수 없습니다.
 
-AWS 수집 도구는 `cdk-outputs.json`의 태스크와 네트워크 값을 읽습니다. 실제 계정도 확인하며 공인 IP를 비활성화합니다. AWS CLI가 설치돼 있어야 합니다.
+AWS 수집 도구는 `cdk-outputs.json`의 태스크와 네트워크 값을 읽습니다. 자격 증명의 계정이 `.env.deploy`나 환경변수의 `DEPLOY_ACCOUNT_ID`와 같은지도 확인하며 공인 IP를 비활성화합니다. AWS CLI가 설치돼 있어야 합니다.
 
 ```bash
 node tools/run-worker.mjs --dry-run

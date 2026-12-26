@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { request } from '@playwright/test';
+import { deployAccount } from './deploy-account.mjs';
 
 const outputs = JSON.parse(await readFile('cdk-outputs.json', 'utf8')).CodePulse;
 const base = new URL(outputs.SiteUrl).origin;
@@ -17,7 +18,7 @@ const aws = async args => {
   return stdout.trim() ? JSON.parse(stdout) : {};
 };
 const identity = await aws(['sts', 'get-caller-identity']);
-assert.equal(identity.Account, '061525506239');
+assert.equal(identity.Account, deployAccount());
 const api = await request.newContext({ baseURL: base });
 const headers = { origin: base, 'x-code-pulse-client': '1' };
 try {

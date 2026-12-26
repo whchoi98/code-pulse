@@ -52,7 +52,7 @@ Use Node 22 or newer. Check changed behavior with `npm test`, type checking and 
 
 Install dependencies with `npm ci`. `npm run build` builds the browser, server, collector and standalone publisher CLI; `npm start` serves the build. `npm run dev` and `npm run dev:client` are separate backend and Vite processes. Follow `docs/onboarding.md` for local environment settings, Vite fallback behavior and static preview.
 
-Use `npm run typecheck`, `npm test` and `npm run test:browser` for implementation changes under the rule above. `npm run synth -- --no-lookups` validates infrastructure without VPC lookups. A declared command is not evidence that a check passed.
+Use `npm run typecheck`, `npm test` and `npm run test:browser` for implementation changes under the rule above. `npm run synth -- --no-lookups` validates infrastructure without VPC lookups. The owner's AWS account ID is never committed: infrastructure and AWS tools read `DEPLOY_ACCOUNT_ID` or the git-ignored `.env.deploy`, and documents use `123456789012`. A declared command is not evidence that a check passed.
 
 For documentation-only changes, check affected links, commands, facts and version synchronization. Reuse prior implementation results only after confirming that their source, test, dependency and configuration inputs still match. Do not rerun application suites solely because prose changed. Changes to generators, executable examples or contributor instructions need their relevant checks. Report newly executed checks and reused results separately.
 

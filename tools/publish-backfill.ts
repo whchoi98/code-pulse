@@ -7,6 +7,7 @@ import { mergeImportedSnapshot } from '../src/collector/engine.js';
 import { DEFAULT_MODEL_ID } from '../src/collector/explanation.js';
 import { S3Store, WriteConflict } from '../src/collector/store.js';
 import type { Snapshot } from '../src/shared/types.js';
+import { deployAccount } from './deploy-account.mjs';
 import { assertFullPublication } from './full-publication.js';
 import { publishConfiguredSite } from '../src/publishing/index.js';
 
@@ -21,7 +22,7 @@ const outputs = JSON.parse(await readFile('cdk-outputs.json', 'utf8')).CodePulse
 assert.match(outputs.DataBucketName, /^codepulse-databucket[a-z0-9-]+$/);
 const execute = promisify(execFile);
 const identity = JSON.parse((await execute('aws', ['sts', 'get-caller-identity', '--region', 'ap-northeast-2', '--output', 'json'])).stdout);
-assert.equal(identity.Account, '061525506239');
+assert.equal(identity.Account, deployAccount());
 const store = new S3Store(outputs.DataBucketName);
 const before = await store.read();
 const proposed = mergeImportedSnapshot(before.snapshot, incoming);

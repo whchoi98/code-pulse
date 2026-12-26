@@ -184,13 +184,17 @@ npm audit --omit=dev
 
 브라우저 테스트는 Chromium을 사용합니다. 설치가 필요하면 `npx playwright install chromium`을 실행합니다.
 
+배포할 AWS 계정 ID는 저장소에 넣지 않습니다. 처음 한 번 Git에서 제외된 `.env.deploy`에 저장합니다. 이 값이 없으면 합성, 배포와 운영 도구가 중단되고, 다른 계정의 자격 증명으로는 배포되지 않습니다.
+
 ```bash
+echo "DEPLOY_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)" > .env.deploy
+chmod 600 .env.deploy
 npm run deploy
 ```
 
 정적 사이트의 첫 전환은 기존 웹 이미지를 유지한 채 버킷을 준비하고, 파일 검증 후 트래픽을 넘깁니다. 이후 화면 변경도 새 정적 빌드를 발행해야 합니다. 절차는 [정적 배포 안내](docs/static-delivery.md)를 참고하세요.
 
-배포 대상은 계정 `061525506239`, 리전 `ap-northeast-2`입니다. 배포 결과의 `SiteUrl`에서 사이트를 열 수 있습니다. 세부 운영 방법과 실제 검증 결과는 `docs/runbook.md`, `docs/verification.md`를 확인하세요.
+배포 대상은 `DEPLOY_ACCOUNT_ID`로 지정한 계정, 리전 `ap-northeast-2`입니다. 자격 증명 없이 합성만 확인할 때는 `DEPLOY_ACCOUNT_ID=123456789012`처럼 예시 값을 사용합니다. 배포 결과의 `SiteUrl`에서 사이트를 열 수 있습니다. 세부 운영 방법과 실제 검증 결과는 `docs/runbook.md`, `docs/verification.md`를 확인하세요.
 
 공개 주소는 `https://code-pulse.whchoi.net`입니다. CloudFront의 대체 도메인과 기존 `us-east-1` 와일드카드 인증서는 배포 코드에서 연결합니다. 기존 CloudFront 주소로 열어도 경로와 검색 조건을 유지한 채 새 주소로 이동합니다. RSS 링크와 방문 집계도 공개 도메인을 기준으로 동작합니다.
 

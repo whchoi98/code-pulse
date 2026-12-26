@@ -4,7 +4,7 @@
 
 수정 범위: infra/**, cdk.json, cdk.context.json, Dockerfile, .dockerignore, tests/infra.test.ts, docs/infra-report.md. package.json과 애플리케이션 코드는 부모가 관리한다. 필요한 변경은 부모에게 알린다.
 
-사용 가능한 패키지는 aws-cdk-lib 2.272.0, aws-cdk, constructs, cdk-nag다. 계정 061525506239의 ap-northeast-2에 배포한다. 부모가 기존 VPC와 서브넷을 AWS API로 확인했다.
+사용 가능한 패키지는 aws-cdk-lib 2.272.0, aws-cdk, constructs, cdk-nag다. 계정 123456789012의 ap-northeast-2에 배포한다. 부모가 기존 VPC와 서브넷을 AWS API로 확인했다.
 
 - VPC: vpc-0dfa5610180dfa628, CIDR 10.100.0.0/16
 - CloudFront origin-facing Prefix List: pl-22a6434b

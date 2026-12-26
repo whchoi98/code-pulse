@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
+import { deployAccount, publicReport } from './deploy-account.mjs';
 
 const run = promisify(execFile);
 const outputs = JSON.parse(await readFile('cdk-outputs.json', 'utf8')).CodePulse;
@@ -11,7 +12,7 @@ const aws = async parameters => {
   return stdout.trim() ? JSON.parse(stdout) : {};
 };
 const identity = await aws(['sts', 'get-caller-identity']);
-if (identity.Account !== '061525506239') throw new Error('배포 계정과 현재 AWS 계정이 다릅니다.');
+if (identity.Account !== deployAccount()) throw new Error('배포 계정과 현재 AWS 계정이 다릅니다.');
 const daily = await aws(['scheduler', 'get-schedule', '--name', outputs.ScheduleName, '--group-name', outputs.ScheduleGroupName]);
 if (daily.Target.EcsParameters.TaskDefinitionArn !== outputs.WorkerTaskDefinitionArn) throw new Error('일정과 배포 태스크가 일치하지 않습니다.');
 const started = Date.now();
@@ -26,7 +27,7 @@ const config = {
 };
 const created = await aws(['scheduler', 'create-schedule', '--cli-input-json', JSON.stringify(config)]);
 const report = { scheduleArn: created.ScheduleArn, name, scheduledAt: scheduledAt.toISOString(), target: daily.Target, observedGuardDutyRunning: false };
-await writeFile('docs/scheduler-verification.json', JSON.stringify(report, null, 2));
+await writeFile('docs/scheduler-verification.json', publicReport(report));
 console.log(JSON.stringify({ event: 'verification_scheduled', name, scheduledAt: report.scheduledAt }));
 const family = outputs.WorkerTaskDefinitionArn.split('/').at(-1).split(':')[0];
 let taskArn;
@@ -46,7 +47,7 @@ while (Date.now() < deadline) {
       taskArn = candidate?.taskArn;
       if (taskArn) {
         report.taskArn = taskArn;
-        await writeFile('docs/scheduler-verification.json', JSON.stringify(report, null, 2));
+        await writeFile('docs/scheduler-verification.json', publicReport(report));
         console.log(JSON.stringify({ event: 'scheduled_worker_found', taskArn }));
       }
     }
@@ -67,7 +68,7 @@ while (Date.now() < deadline) {
         report.containers = task.containers.map(container => ({ name: container.name, status: container.lastStatus, exitCode: container.exitCode, reason: container.reason }));
         report.stopCode = task.stopCode;
         report.stoppedReason = task.stoppedReason;
-        await writeFile('docs/scheduler-verification.json', JSON.stringify(report, null, 2));
+        await writeFile('docs/scheduler-verification.json', publicReport(report));
         console.log(JSON.stringify({ event: 'scheduled_worker_completed', ...report }));
         if (collector?.exitCode !== 0) process.exitCode = 1;
         completed = true;

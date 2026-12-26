@@ -68,7 +68,7 @@ It writes local data and invokes `global.anthropic.claude-haiku-5-5` for draftin
 | One test file | `npm test -- tests/rss.test.ts` |
 | Browser behavior | `npm run test:browser` |
 | Build | `npm run build` |
-| Infrastructure | `npm run synth -- --no-lookups` |
+| Infrastructure | `DEPLOY_ACCOUNT_ID=123456789012 npm run synth -- --no-lookups` (the owner's value comes from `.env.deploy`) |
 
 Install the browser once with `npx playwright install chromium` when required. Browser tests start a Vite server on port 4173 and use controlled API/static-data fixtures. Run them separately from build, synthesis and local publication steps that write HTML files; a Vite page reload can interrupt a running test. Do not treat fixture results as live AWS verification.
 
@@ -140,7 +140,7 @@ env -u DATA_BUCKET -u SITE_BUCKET -u SITE_DIR DATA_DIR=./data AWS_REGION=ap-nort
 | 테스트 파일 하나 | `npm test -- tests/rss.test.ts` |
 | 브라우저 동작 | `npm run test:browser` |
 | 빌드 | `npm run build` |
-| 인프라 | `npm run synth -- --no-lookups` |
+| 인프라 | `DEPLOY_ACCOUNT_ID=123456789012 npm run synth -- --no-lookups` (소유자의 값은 `.env.deploy`에서 읽음) |
 
 브라우저 설치가 필요하면 `npx playwright install chromium`을 한 번 실행합니다. 브라우저 테스트는 4173번 포트의 Vite 서버와 정해진 API 및 정적 응답 자료를 사용합니다. HTML 파일을 쓰는 빌드, 합성이나 로컬 발행과는 따로 실행합니다. Vite의 페이지 새로고침이 진행 중인 테스트를 중단시킬 수 있습니다. 이 결과를 실제 AWS 검증으로 취급하지 않습니다.
 

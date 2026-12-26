@@ -51,7 +51,7 @@ EventBridge Scheduler가 매일 09:00 Asia/Seoul에 별도 Fargate 수집 태스
 
 ## AWS
 
-확인된 계정은 061525506239, 리전은 ap-northeast-2다. VPC는 vpc-0dfa5610180dfa628이며 기존 NAT와 S3 엔드포인트를 재사용한다.
+확인된 계정은 123456789012, 리전은 ap-northeast-2다. VPC는 vpc-0dfa5610180dfa628이며 기존 NAT와 S3 엔드포인트를 재사용한다.
 
 ALB는 기존 퍼블릭 서브넷 두 곳에 둔다. 80번 포트의 인바운드는 CloudFront origin-facing Prefix List pl-22a6434b만 허용한다. CloudFront가 전용 헤더를 추가하고 ALB는 올바른 헤더가 있는 요청만 전달한다. 기본 응답은 403이다. 사용자 연결은 HTTPS이며 기존 게임 사이트처럼 CloudFront에서 ALB까지는 HTTP를 사용한다.
 

@@ -1,7 +1,7 @@
 {
   "task": {
-    "taskArn": "arn:aws:ecs:ap-northeast-2:061525506239:task/CodePulse-ClusterEB0386A7-vgzNxE18nT12/e2cfa96c313440f4ad52cb6703fa0208",
-    "taskDefinitionArn": "arn:aws:ecs:ap-northeast-2:061525506239:task-definition/CodePulseWorkerTask14FE9E2F:5",
+    "taskArn": "arn:aws:ecs:ap-northeast-2:123456789012:task/CodePulse-ClusterEB0386A7-vgzNxE18nT12/e2cfa96c313440f4ad52cb6703fa0208",
+    "taskDefinitionArn": "arn:aws:ecs:ap-northeast-2:123456789012:task-definition/CodePulseWorkerTask14FE9E2F:5",
     "lastStatus": "STOPPED",
     "stopCode": "EssentialContainerExited",
     "containers": [
