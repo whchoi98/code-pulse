@@ -54,4 +54,79 @@ describe('user-selected Claude Code documentation', () => {
     expect(() => parseClaudeWhatsNew('<html>temporary error</html>', [])).toThrow();
     expect(() => parseClaudeChangelog('# unexpected content')).toThrow();
   });
+
+  // Recorded from the official Markdown response on 2026-12-31.
+  it('reads bold version labels and their explicit dates from the current official Markdown', () => {
+    const input = `---
+agent:
+  method: GET
+---
+
+# Claude Code changelog
+
+Run \`claude --version\` to check your installed version.
+
+**2.1.358**
+
+December 24, 2026
+
+* Windows: Improved auto mode to check an \`rm\` in Git Bash
+
+**2.1.354**
+
+December 21, 2026
+
+**Added**
+
+* Added \`sandbox.filesystem.ask\`
+
+**2 bug fixes**
+
+* Fixed an expired login failing every model
+* Fixed \`claude --resume\` not responding to keyboard input
+
+**2.1.353-beta.1**
+
+December 20, 2026
+
+* Preview release
+
+**1.0.0**
+
+* Old release without a publication date
+`;
+    const entries = parseClaudeChangelog(input);
+    expect(entries.map(entry => [entry.version, entry.publishedDate, entry.datePrecision])).toEqual([
+      ['2.1.358', '2026-12-24', 'day'], ['2.1.354', '2026-12-21', 'day'],
+    ]);
+    expect(entries[0].originalText).toBe('* Windows: Improved auto mode to check an `rm` in Git Bash');
+    expect(entries[1].originalText).toBe(`**Added**
+
+* Added \`sandbox.filesystem.ask\`
+
+**2 bug fixes**
+
+* Fixed an expired login failing every model
+* Fixed \`claude --resume\` not responding to keyboard input`);
+  });
+
+  // Recorded from the official HTML response on 2026-12-31. The Markdown
+  // response no longer states which versions each week covers.
+  it('binds the Korean weekly HTML only to its documented version range', () => {
+    const week = (number: number, range: string, text: string) => `<div class="update update-container" id="week-${number}"><div>
+<a href="#week-${number}" class="anchor-link"></a><button type="button" data-component-part="update-label">Week ${number}</button>
+<div data-component-part="update-tag-list">${range && `<span data-component-part="update-tag">${range}</span>`}</div>
+<div data-component-part="update-description">2026년 9월 7–11일</div></div>
+<div><div class="prose-sm" data-component-part="update-content"><span data-as="p"><strong><code>claude plugin eval</code></strong>: ${text}</span><span data-as="p">이번 주의 다른 기능</span><span data-as="p"><a href="/docs/ko/whats-new/2026-w${number}" class="link">Week ${number} 요약 읽기 →</a></span></div></div></div>`;
+    const entries = parseClaudeWhatsNew(`<html><body>${week(37, 'v2.1.263–v2.1.269', '플러그인을 평가합니다.')}${week(36, '', '범위가 없는 주간 요약입니다.')}</body></html>`, [
+      known('2.1.262', '2026-09-05'), known('2.1.263', '2026-09-06'), known('2.1.269', '2026-09-11'), known('2.1.270', '2026-09-12'),
+    ]);
+    expect(entries.map(entry => entry.version)).toEqual(['2.1.263', '2.1.269']);
+    expect(entries[0].publishedAt).toBe('2026-09-06T15:30:00.000Z');
+    expect(entries[0].references.map(reference => reference.url)).toEqual([
+      'https://code.claude.com/docs/ko/whats-new', 'https://code.claude.com/docs/ko/whats-new/2026-w37',
+    ]);
+    expect(entries[0].background?.[0].text).toContain('claude plugin eval: 플러그인을 평가합니다.\n이번 주의 다른 기능');
+    expect(entries[0].background?.[0].text).not.toContain('범위가 없는');
+  });
 });

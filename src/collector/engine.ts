@@ -55,6 +55,16 @@ function isPrimaryRelease(candidate: Candidate): boolean {
   return candidate.channel === 'cli' && candidate.sourceId.endsWith('-releases');
 }
 
+/** GitHub and the product feed title one release differently. Identical items keep their reviewed Korean text. */
+function promotesSameItems(previous: Entry, candidate: Candidate): boolean {
+  if (isPrimaryRelease(previous) || !isPrimaryRelease(candidate)) return false;
+  try {
+    const items = extractChangeItems(candidate);
+    const previousItems = extractChangeItems(previous);
+    return items.length === previousItems.length && items.every((item, index) => item.id === previousItems[index].id);
+  } catch { return false; }
+}
+
 function mergeReferences(...candidates: Candidate[]): Entry['references'] {
   return [...new Map(candidates.flatMap(candidate => candidate.references).map(reference => [reference.url, reference])).values()];
 }
@@ -199,9 +209,12 @@ export async function collectOnce(options: CollectOptions): Promise<CollectionRu
   const candidates = new Map<string, Candidate>();
   const historyReadSince = new Map<string, number>();
   const fetched = await Promise.allSettled(sources.map(source => {
-    const confirmedSince = Date.parse(prior.snapshot.sources.find(item => item.id === source.id)?.historySince ?? '');
+    const status = prior.snapshot.sources.find(item => item.id === source.id);
+    const confirmedSince = Date.parse(status?.historySince ?? '');
+    // A longer outage leaves releases outside the usual window, so reach back to the last successful check.
+    const recentSince = Math.min(startedTime - 45 * 86_400_000, Date.parse(status?.lastSuccessAt ?? '') || Infinity);
     const readSince = source.id === 'codex-releases' && Number.isFinite(confirmedSince) && confirmedSince <= earliestPublishedAt
-      ? Math.max(earliestPublishedAt, startedTime - 45 * 86_400_000) : earliestPublishedAt;
+      ? Math.max(earliestPublishedAt, recentSince) : earliestPublishedAt;
     historyReadSince.set(source.id, readSince);
     return readSourceHistory(source, {
       fetchDocument: options.fetchDocument, earliestPublishedAt: readSince,
@@ -368,16 +381,21 @@ export async function collectOnce(options: CollectOptions): Promise<CollectionRu
     const changed = old?.contentHash !== contentHash;
     if (!old) run.newEntries++;
     else if (changed) run.updatedEntries++;
+    const reviewed = old && (!changed || promotesSameItems(old, candidate)) ? old : undefined;
     const { background, ...entrySource } = candidate;
     const entry: Entry = {
       ...entrySource, id, contentHash, firstSeenAt: old?.firstSeenAt ?? startedAt,
       checkedAt, updatedAt: changed ? startedAt : old.updatedAt,
-      explanationStatus: changed ? 'pending' : old.explanationStatus,
-      ...(!changed && old.explanation ? {
-        explanation: old.explanation, explanationModel: old.explanationModel,
-        editorialVersion: old.editorialVersion, explanationEditedAt: old.explanationEditedAt,
+      explanationStatus: reviewed?.explanationStatus ?? 'pending',
+      ...(reviewed?.explanation ? {
+        explanation: reviewed.explanation, explanationModel: reviewed.explanationModel,
+        editorialVersion: reviewed.editorialVersion, explanationEditedAt: reviewed.explanationEditedAt,
       } : {}),
-      fullChanges: !changed ? old?.fullChanges : undefined,
+      // The hash covers the title, so a promoted release needs the one for its new title.
+      fullChanges: reviewed?.fullChanges && {
+        ...reviewed.fullChanges,
+        sourceHash: reviewed.fullChanges.sourceHash === reviewed.contentHash ? contentHash : reviewed.fullChanges.sourceHash,
+      },
     };
     // Ready explanations remain visible until a replacement is generated successfully.
     const needsSummary = entry.explanationStatus === 'pending' || needsModelRefresh(entry);

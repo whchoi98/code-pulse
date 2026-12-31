@@ -223,7 +223,7 @@ describe('daily collection', () => {
       fetchDocument: async () => document(JSON.stringify([codexRelease()])),
     });
 
-    expect(run).toMatchObject({ newEntries: 0, updatedEntries: 1, summarizedEntries: 1 });
+    expect(run).toMatchObject({ newEntries: 0, updatedEntries: 1, summarizedEntries: 0 });
     expect(store.snapshot.entries).toHaveLength(1);
     expect(store.snapshot.entries[0]).toMatchObject({
       sourceId: 'codex-releases', firstSeenAt, publishedAt: '2026-10-07T15:58:45.000Z',
@@ -233,6 +233,40 @@ describe('daily collection', () => {
       'https://github.com/openai/codex/releases/tag/rust-v0.161.0',
       'https://developers.openai.com/codex/changelog/#github-release-1',
     ]);
+  });
+
+  it.each([
+    { name: 'keeps reviewed Korean text when GitHub lists the same items', body: 'Codex CLI adds workspace controls.', generated: 0 },
+    { name: 'regenerates Korean text when GitHub lists different items', body: 'Codex CLI adds workspace controls. Fixed permissions.', generated: 1 },
+  ])('$name for an RSS-only release', async ({ body, generated }) => {
+    const modelId = 'reviewed-model';
+    const expandChanges = vi.fn(async (candidate: Candidate) => ({
+      status: 'ready' as const, sourceHash: fullChangesSourceHash(candidate), model: modelId,
+      formatVersion: FULL_CHANGES_VERSION, updatedAt: now().toISOString(), sourceCount: extractChangeItems(candidate).length,
+      items: extractChangeItems(candidate).map(item => ({ id: item.id, text: '작업 공간을 제어하는 기능을 추가했습니다.' })),
+    }));
+    const summarize = vi.fn(async () => explanation);
+    const store = new MemoryStore();
+    await collectOnce({
+      store, sources: [SOURCES[2]], now, modelId, summarize, expandChanges, fetchDocument: async () => document(codexFeed()),
+    });
+    const before = structuredClone(store.snapshot.entries[0]);
+    expect(before.fullChanges?.status).toBe('ready');
+    summarize.mockClear();
+    expandChanges.mockClear();
+    const run = await collectOnce({
+      store, sources: [SOURCES[1]], now: nextDay, modelId, summarize, expandChanges,
+      fetchDocument: async () => document(JSON.stringify([codexRelease('0.161.0', body)])),
+    });
+
+    const after = store.snapshot.entries[0];
+    expect(run).toMatchObject({ status: 'success', newEntries: 0, updatedEntries: 1, summarizedEntries: generated });
+    expect(summarize).toHaveBeenCalledTimes(generated);
+    expect(expandChanges).toHaveBeenCalledTimes(generated);
+    expect(after).toMatchObject({ sourceId: 'codex-releases', originalTitle: '0.161.0', datePrecision: 'timestamp', explanationStatus: 'ready' });
+    expect(after.contentHash).not.toBe(before.contentHash);
+    expect(after.fullChanges).toMatchObject({ status: 'ready', sourceHash: after.contentHash });
+    if (!generated) expect(after.fullChanges).toEqual({ ...before.fullChanges, sourceHash: after.contentHash });
   });
 
   it('retries a stored pending release that has fallen off the current feed using its verified source', async () => {

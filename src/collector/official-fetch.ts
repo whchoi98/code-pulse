@@ -37,6 +37,14 @@ export interface FetchedDocument {
   contentType: string;
 }
 
+/** Some official pages choose a representation from this header, so ask only for the one the parser reads. */
+function acceptedFormat(url: URL): string {
+  // GitHub release pages answer with JSON, and the weekly Markdown omits version ranges.
+  if (url.hostname === 'github.com' || (url.hostname === 'code.claude.com' && url.pathname.startsWith('/docs/ko/whats-new'))) return 'text/html';
+  if (url.hostname === 'code.claude.com') return 'text/markdown, text/plain;q=0.9';
+  return 'application/json, application/rss+xml, text/html, text/plain;q=0.9';
+}
+
 export async function fetchOfficial(initialUrl: string, fetcher: typeof fetch = fetch): Promise<FetchedDocument> {
   const maximumBytes = 8 * 1024 * 1024;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -50,9 +58,7 @@ export async function fetchOfficial(initialUrl: string, fetcher: typeof fetch = 
           signal: AbortSignal.timeout(25_000),
           headers: {
             'user-agent': 'CodePulse/1.0 (daily official release reader)',
-            accept: new URL(url).hostname === 'code.claude.com'
-              ? 'text/markdown, text/plain;q=0.9'
-              : 'application/json, application/rss+xml, text/html, text/plain;q=0.9',
+            accept: acceptedFormat(new URL(url)),
           },
         });
         if ([301, 302, 303, 307, 308].includes(response.status)) {

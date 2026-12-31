@@ -1,24 +1,61 @@
+import { load } from 'cheerio';
 import type { Candidate } from './sources.js';
 import { isOfficialUrl } from './official-fetch.js';
 
 export const CLAUDE_CHANGELOG_URL = 'https://code.claude.com/docs/en/changelog';
 export const CLAUDE_WHATS_NEW_URL = 'https://code.claude.com/docs/ko/whats-new';
 
-interface UpdateBlock { label: string; description?: string; attributes: string; body: string }
-function updates(body: string): UpdateBlock[] {
-  const blocks = [...body.matchAll(/<Update\b([^>]*)>([\s\S]*?)<\/Update>/g)].map(match => ({
-    label: match[1].match(/\blabel="([^"]+)"/)?.[1] ?? '',
-    description: match[1].match(/\bdescription="([^"]+)"/)?.[1],
-    attributes: match[1],
-    body: match[2].replace(/^ {2}/gm, '').trim(),
-  }));
-  if (!blocks.length) throw new Error('Claude Code 공식 문서의 Update 항목을 확인할 수 없습니다.');
+interface UpdateBlock { label: string; description?: string; tags: string[]; body: string }
+
+function mdxBlocks(body: string): UpdateBlock[] {
+  return [...body.matchAll(/<Update\b([^>]*)>([\s\S]*?)<\/Update>/g)].map(match => {
+    const tags = match[1].match(/\btags=\{(\[[\s\S]*?\])\}/)?.[1];
+    return {
+      label: match[1].match(/\blabel="([^"]+)"/)?.[1] ?? '',
+      description: match[1].match(/\bdescription="([^"]+)"/)?.[1],
+      tags: tags ? (JSON.parse(tags) as unknown[]).filter((tag): tag is string => typeof tag === 'string') : [],
+      body: match[2].replace(/^ {2}/gm, '').trim(),
+    };
+  });
+}
+
+/** Each version is a bold label line, followed by its publication date line when one is stated. */
+function markdownBlocks(body: string): UpdateBlock[] {
+  const labels = [...body.matchAll(/^\*\*(v?\d+\.\d+\.\d+(?:-[\w.-]+)?)\*\*[ \t]*$/gm)];
+  return labels.map((match, index) => {
+    const section = body.slice(match.index + match[0].length, labels[index + 1]?.index).trim();
+    const description = section.match(/^(?:[A-Z][a-z]+ \d{1,2}, \d{4}|\d{4}-\d{2}-\d{2})(?=[ \t]*(?:\n|$))/)?.[0];
+    return { label: match[1], description, tags: [], body: section.slice(description?.length ?? 0).trim() };
+  });
+}
+
+function htmlBlocks(body: string): UpdateBlock[] {
+  const $ = load(body);
+  return $('.update-container').toArray().map(element => {
+    const part = (name: string) => $(element).find(`[data-component-part="${name}"]`);
+    const content = part('update-content').first();
+    content.find('a[href]').each((_, link) => { $(link).text(`[${$(link).text().trim()}](${$(link).attr('href')})`); });
+    content.find('[data-as="p"], p, li, pre, br').after('\n');
+    return {
+      label: part('update-label').first().text().trim(),
+      description: part('update-description').first().text().trim() || undefined,
+      tags: part('update-tag').toArray().map(tag => $(tag).text().trim()),
+      body: content.text().trim(),
+    };
+  });
+}
+
+/** The site has published both representations; reject a page that contains neither. */
+function updates(body: string, current: (body: string) => UpdateBlock[]): UpdateBlock[] {
+  const mdx = mdxBlocks(body);
+  const blocks = mdx.length ? mdx : current(body);
+  if (!blocks.length) throw new Error('Claude Code 공식 문서의 업데이트 항목을 확인할 수 없습니다.');
   return blocks;
 }
 
 export function parseClaudeChangelog(body: string): Candidate[] {
   const entries: Candidate[] = [];
-  for (const block of updates(body)) {
+  for (const block of updates(body, markdownBlocks)) {
     const version = block.label.replace(/^v/, '');
     if (!/^\d+\.\d+\.\d+$/.test(version) || !block.body) continue;
     // Old entries without a full date are not assigned their collection day.
@@ -47,15 +84,12 @@ function compareVersion(a: string, b: string): number {
 }
 
 export function parseClaudeWhatsNew(body: string, known: Candidate[]): Candidate[] {
-  const blocks = updates(body);
+  const blocks = updates(body, htmlBlocks);
   const references: Candidate[] = [];
   let validOverview = false;
   for (const block of blocks) {
     if (!/^Week \d+$/.test(block.label)) continue;
-    const tags = block.attributes.match(/\btags=\{(\[[\s\S]*?\])\}/)?.[1];
-    if (!tags) continue;
-    const versions = (JSON.parse(tags) as unknown[]).flatMap(tag =>
-      typeof tag === 'string' ? [...tag.matchAll(/\bv?(\d+\.\d+\.\d+)\b/g)].map(match => match[1]) : []);
+    const versions = block.tags.flatMap(tag => [...tag.matchAll(/\bv?(\d+\.\d+\.\d+)\b/g)].map(match => match[1]));
     if (!versions.length || !block.body) continue;
     validOverview = true;
     versions.sort(compareVersion);

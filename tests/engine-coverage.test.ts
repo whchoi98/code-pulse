@@ -102,6 +102,18 @@ describe('confirmed Codex history coverage', () => {
     expect(readSince()).toEqual([expected]);
   });
 
+  it.each([
+    { lastSuccessAt: '2026-08-01T19:00:00.000Z', expected: '2026-08-01T19:00:00.000Z' },
+    { lastSuccessAt: '2025-12-01T19:00:00.000Z', expected: sinceTimestamp },
+    { lastSuccessAt: undefined, expected: recentTimestamp },
+  ])('rereads back to the last successful check after an outage longer than 45 days: $lastSuccessAt', async ({ lastSuccessAt, expected }) => {
+    const store = new MemoryStore();
+    store.snapshot.sources = [{ ...status(sinceTimestamp), state: 'error', lastSuccessAt }];
+    await collectOnce({ ...options(store), maxSummaries: 0 });
+
+    expect(readSince()).toEqual([expected]);
+  });
+
   it('limits only the Codex GitHub read and keeps the requested eligibility window for returned older records', async () => {
     const store = new MemoryStore();
     store.snapshot.sources = [status(sinceTimestamp), status(sinceTimestamp, claude), status(sinceTimestamp, codexRss)];
