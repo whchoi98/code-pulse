@@ -121,7 +121,12 @@ describe('POST /api/chat', () => {
     expect((await app.inject({ method: 'POST', url: '/api/chat', headers: { ...headers, origin: 'https://evil.example' }, payload })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/api/chat', headers: { origin: headers.origin, 'content-type': headers['content-type'] }, payload })).statusCode).toBe(403);
     for (const body of [
+      { language: 'ko', messages: [] },
       { language: 'ko', messages: [{ role: 'assistant', content: '안녕' }] },
+      { language: 'ko', messages: [{ role: 'user', content: '  ' }] },
+      { language: 'ko', messages: [{ role: 'user', content: '질문' }, { role: 'assistant', content: '답' }] },
+      { language: 'ko' },
+      [],
       { language: 'ko', messages: [{ role: 'user', content: 'x'.repeat(2001) }] },
       { language: 'fr', messages: [{ role: 'user', content: 'hi' }] },
       { ...payload, extra: true },

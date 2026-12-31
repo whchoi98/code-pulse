@@ -194,8 +194,43 @@ describe('complete source change inventory', () => {
       'Accepted work resumes after a restart.',
       'Fixed lost terminal state.',
       'Updated migration documentation.',
-      'Learn more ->',
     ]);
+  });
+
+  it.each([
+    'Learn more ->', 'Learn more', 'Learn more -> · Learn more ->', 'Learn more about agent templates ->',
+    'Learn more: Okta -> | Microsoft Entra ID ->',
+  ])('omits a link label whose target was lost with the HTML: %s', label => {
+    expect(extract(`Session controls\n\nAdded session controls.\n\n${label}`).map(item => item.text))
+      .toEqual(['Session controls', 'Added session controls.']);
+  });
+
+  it.each([
+    ['Turn it on in Settings. Learn more ->', 'Turn it on in Settings.'],
+    ['Turn it on in Settings. Learn more', 'Turn it on in Settings.'],
+    ['Set memory.fact_origin_gate to off. Learn more -> · Learn more ->', 'Set memory.fact_origin_gate to off.'],
+    ['Review the output of kirocrew doctor Learn more ->', 'Review the output of kirocrew doctor'],
+    ['Pin important sessions. Release notes ->', 'Pin important sessions.'],
+    ['Your new allocation takes effect immediately. Try it now ->', 'Your new allocation takes effect immediately.'],
+  ])('removes a trailing link label from its change: %s', (source, text) => {
+    expect(extract(source).map(item => item.text)).toEqual([text]);
+  });
+
+  it('keeps the ID of a change when its trailing link label is removed', () => {
+    // Stored Korean explanations are keyed by the digest of the complete source text.
+    expect(extract('Turn it on in Settings. Learn more ->')[0].id).toBe('change-9650cdf8fa6f3671893c739b-1');
+  });
+
+  it.each([
+    'Learn more about [plugin controls](/codex/enterprise/apps-and-connectors).',
+    'Fast mode is now available. Learn more at https://code.claude.com/docs/en/fast-mode',
+    'Fixed the notice and its Learn more link',
+    'Added a help command so new users can learn more',
+    'Renamed the button from Details to Learn more',
+    '```text\nOpen the page. Learn more ->\n```',
+    '    Open the page. Learn more ->',
+  ])('keeps link wording that carries a target or belongs to the change: %s', source => {
+    expect(extract(source).map(item => item.text)).toEqual([source]);
   });
 
   it('carries the complete Markdown section hierarchy and resets sibling context', () => {

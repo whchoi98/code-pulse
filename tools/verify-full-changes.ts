@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import { extractChangeItems } from '../src/collector/change-items.js';
+import { extractChangeItems, withoutLinkLabels } from '../src/collector/change-items.js';
 import { DEFAULT_MODEL_ID } from '../src/collector/explanation.js';
 import { FULL_CHANGES_VERSION, fullChangesSourceHash, isFullChangesComplete, isFullChangesProgress } from '../src/collector/full-changes.js';
 import { configuredStore } from '../src/collector/store.js';
@@ -26,8 +26,8 @@ const rows = snapshot.entries.map(entry => {
     const represented = normalize(sourceItems.map(item => `${item.section ?? ''}\n${item.text}`).join('\n'));
     for (const line of entry.originalText.split(/\r?\n/)) {
       if (/^\s*(?:`{3,}|~{3,}|[-*_]{3,})/u.test(line)) continue;
-      const content = normalize(line.trim().replace(/^#{1,6}\s+(.+?)(?:\s+#+)?$/u, '$1')
-        .replace(/^(?:[-*+]\s+|\d+[.)]\s+)/u, ''));
+      const content = normalize(withoutLinkLabels(line.trim().replace(/^#{1,6}\s+(.+?)(?:\s+#+)?$/u, '$1')
+        .replace(/^(?:[-*+]\s+|\d+[.)]\s+)/u, '')));
       if (content) assert.ok(represented.includes(content), 'A substantive source line is missing from the inventory.');
     }
     if (entry.fullChanges) assert.ok(isFullChangesProgress(entry.fullChanges, entry, DEFAULT_MODEL_ID), 'Invalid full-change progress.');

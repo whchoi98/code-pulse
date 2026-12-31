@@ -60,6 +60,8 @@ sourceItems의 모든 항목을 원래 순서대로 설명하세요. 사소한 �
 sourceItems[].section은 해당 항목을 이해하는 문맥입니다. 여러 문장으로 된 항목은 내부 ID가 다른 부분으로 나눠집니다.
 복합 항목의 section에 있는 원문 전체는 대명사, 생략된 주어와 적용 범위를 확인하는 데만 사용하세요.
 각 ID의 설명에는 그 ID의 text에 직접 적힌 사실만 담으세요. 다른 부분에만 있는 수치, 제한, 동작이나 복구 조건을 가져와 중복해서 덧붙이지 마세요.
+같은 항목에서 나뉜 부분의 설명은 순서대로 이어 붙여 하나의 글로 공개합니다. 앞이나 뒤 부분이 전하는 문장을 되풀이하지 마세요.
+독자는 원문이 나뉜 사실을 모릅니다. "이 부분", "두 번째 부분과 함께 보면", "원문의 링크를 가리킵니다"처럼 작업 과정을 드러내는 말을 쓰지 마세요.
 주체, 행동, 부정, 조건, 시점, 범위와 가능성의 정도를 원문대로 유지하세요. 수치, 단위, 날짜, 고유명사와 전문 용어를 바꾸지 마세요.
 명령어, 경로, 설정 키와 인라인 코드의 표기를 보존하세요. 원문에 없는 명령이나 옵션, 성능 수치, 이용 조건을 만들지 마세요.
 코드 안의 자리표시자, 공백과 유니코드 문자를 번역하거나 정규화하지 마세요. 원문에 하나의 코드로 적힌 표현을 여러 코드로 쪼개거나 새로운 명령으로 조합하지 마세요.
@@ -83,6 +85,9 @@ A or B는 둘 중 하나로 충족되는 조건입니다. A와 B가 모두 필�
 예시로 든 환경이나 값은 전체 지원 목록이 아닙니다. 예시에만 적용된다는 제한을 새로 만들지 마세요.
 stop doing X at the same time은 X의 실행 시점을 나누는 뜻일 수 있습니다. X를 전부 중단한다는 뜻으로 바꾸지 말고 원문의 동시 실행 조건을 확인하세요.
 모든 ID와 순서를 그대로 유지하고 검수를 마친 전체 items를 같은 JSON 구조로 반환하세요.`;
+
+// Readers see one joined text and never know that its source was split.
+const SPLIT_WORDING = /\bpart-\d|번째 부분(?:과|에서)|(?:다음|앞|뒤|이전|나머지) 부분(?:에서|과|의|은)|원문의 [^.]{0,20}가리(?:키|킵)/u;
 
 export function fullChangesSourceHash(candidate: SourceIdentity): string {
   return createHash('sha256').update(`${candidate.originalTitle}\n${candidate.originalText}`).digest('hex');
@@ -186,19 +191,24 @@ function sourceTextParts(text: string): string[] {
   let start = 0;
   for (let index = 0; index < text.length; index++) {
     if (mask[index] || !'.!?;'.includes(text[index])) continue;
+    // An aside in parentheses belongs to the sentence around it.
+    const aside = text.slice(start, index).lastIndexOf('(');
+    if (aside >= 0 && !text.slice(start + aside, index).includes(')') && /^[^(.!?\n]*\)/u.test(text.slice(index + 1))) continue;
+    // A freestanding symbol is a key or pattern name, not the end of a sentence.
+    if (/^\s?$/u.test(text[index - 1] ?? '')) continue;
     if (text[index] === '.') {
       if (text[index - 1] === '.' || text[index + 1] === '.') continue;
       const before = text.slice(Math.max(start, index - 35), index + 1);
       if (/\b(?:e\.g|i\.e|etc|vs|Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|No|Fig|Inc|Ltd|approx|a\.m|p\.m)\.$/iu.test(before)
-        || /\b(?:[A-Za-z]\.){2,}$/u.test(before) || /^\s*\d+\.$/u.test(text.slice(start, index + 1))) continue;
+        || /\b(?:[A-Za-z]\.){2,}$/u.test(before) || /(?:^|[\s(])[A-Z]\.$/u.test(before) || /^\s*\d+\.$/u.test(text.slice(start, index + 1))) continue;
     }
     let end = index + 1;
     while (end < text.length && /["'”’)]/u.test(text[end])) end++;
     if (text[index] !== ';' && !/\s/u.test(text[end] ?? '')) continue;
     while (end < text.length && /\s/u.test(text[end])) end++;
     if (end === text.length) continue;
-    // Citation-only and navigation-only tails stay with their preceding fact.
-    if (/^(?:\((?:#\d+[\s,]*)+\)|(?:learn|read) more\s*(?:[-=]?>)?)[.!?]?$/iu.test(text.slice(end).trim())) continue;
+    // Citation-only and author-only tails stay with their preceding fact.
+    if (/^(?:\((?:#\d+[\s,]*)+\)[.!?]?|@[\w-]+)$/u.test(text.slice(end).trim())) continue;
     parts.push(text.slice(start, end));
     start = end;
     index = end - 1;
@@ -397,6 +407,22 @@ export function isFullChangesComplete(value: FullChanges | undefined, candidate:
   return progress?.status === 'ready' && progress.items.length === progress.sourceCount;
 }
 
+/** Neighboring parts share their context, so the model can state one fact in both. Keep its first statement. */
+function joinParts(texts: string[]): string {
+  const kept: string[] = [];
+  const keys: string[] = [];
+  // Only a Hangul ending closes a sentence here; "N. Virginia" stays intact.
+  for (const sentence of texts.flatMap(text => text.split(/(?<=[가-힣][.!?])\s+/u))) {
+    const key = normalizeProse(sentence);
+    // "A이고 B입니다." already asserts "B입니다."; "A이면 B입니다." does not.
+    if (keys.some(earlier => earlier === key
+      || (earlier.endsWith(key) && /(?:고|며|지만),?\s$/u.test(earlier.slice(0, -key.length))))) continue;
+    kept.push(sentence);
+    keys.push(key);
+  }
+  return kept.join(' ');
+}
+
 interface SourceGroup { parent: SourceChangeItem; parts: SourceChangeItem[] }
 interface SourceBatch { groups: SourceGroup[]; parts: SourceChangeItem[] }
 const sourceSize = (source: SourceChangeItem) => source.text.length + (source.section?.length ?? 0);
@@ -504,6 +530,9 @@ export class BedrockChangeExplainer {
           }
         });
         validateItems(items, sourceItems, this.modelId, true);
+        // Wording alone earns another attempt but never costs the explanation.
+        const leaked = attempt < attempts - 1 && items.find(item => SPLIT_WORDING.test(item.text));
+        if (leaked) throw new ChangeValidationError('원문이 나뉜 사실을 드러내지 말고 이 항목의 내용만 설명해야 합니다.', { itemId: leaked.id });
         return items;
       } catch (error) {
         if (attempt === attempts - 1) throw error;
@@ -538,7 +567,7 @@ export class BedrockChangeExplainer {
       for (const item of polished) reviewedParts.set(item.id, item);
       const finished = batch.groups.filter(group => group.parts.every(part => reviewedParts.has(part.id)));
       const assembled = finished.map(group => {
-        const item = { id: group.parent.id, text: group.parts.map(part => reviewedParts.get(part.id)!.text).join(' ') };
+        const item = { id: group.parent.id, text: joinParts(group.parts.map(part => reviewedParts.get(part.id)!.text)) };
         validateText(item, group.parent, this.modelId);
         return item;
       });

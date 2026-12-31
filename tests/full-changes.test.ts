@@ -251,8 +251,13 @@ describe('compound source item coverage', () => {
     ['Read https://example.com/v1.2?x=1;y=2. Restarts are optional.', 2],
     ['Read <https://example.com/v1.2?x=1;y=2>. Restarts are optional.', 2],
     ['Keep &amp; text unchanged. Restarts are optional.', 2],
+    ['Available in US East (N. Virginia) (us-east-1). Restarts are optional.', 2],
     ['Fixed retries. (#123, #456)', 1],
-    ['Fixed retries. Connections recover. Learn more ->', 2],
+    ['Added file sharing (terminal, VS Code; not `-p`). Claude asks before the first file.', 2],
+    ['Fixed an unclosed ( in output; sessions recover.', 2],
+    ['Include real OS info in metrics. @iceweasel-oai', 1],
+    ['Document and test ? wildcards in network proxy domain patterns.', 1],
+    ['Use . in Vim mode to repeat your last edit. Queued input supports ! shell prompts.', 2],
     ['Use this command.\n```sh\ncall first; call second. value\n```\nSessions recover.', 2],
     ['Use this command.\n~~~sh\ncall first; call second. value\n~~~\nSessions recover.', 2],
     ['A single source item with `config.value` and a semicolon inside [a; b](https://example.com).', 1],
@@ -312,6 +317,59 @@ describe('compound source item coverage', () => {
       { id: originals[0].id, text: descriptions.slice(0, 3).join(' ') },
       { id: originals[1].id, text: descriptions[3] },
     ]);
+  });
+
+  it('states a sentence once when neighboring parts of the same change repeat it', async () => {
+    const source = { ...candidate, originalText: '- Windows: Changed auto mode to assume you have uncommitted work when `git` comes from MSYS2. To let it check, put Git for Windows first on `PATH`' };
+    const change = 'Windows에서 `git`이 MSYS2에서 온 경우 자동 모드는 커밋되지 않은 작업이 있다고 가정합니다.';
+    const advice = '자동 모드가 이를 확인하게 하려면 Git for Windows를 `PATH`의 맨 앞에 두세요.';
+    const texts = [`${change} ${advice}`, advice];
+    const io = transport(input => response(input.sourceItems.map((item, index) => ({ id: item.id, text: texts[index] }))));
+    const result = await new BedrockChangeExplainer(MODEL, io.client).explain(source);
+    expect(result.items.map(item => item.text)).toEqual([`${change} ${advice}`]);
+    expect(isFullChangesComplete(result, source, MODEL)).toBe(true);
+  });
+
+  it.each([
+    ['이 기능은 터미널에서 쓸 수 있고 `-p` 모드에서는 쓸 수 없습니다.', '`-p` 모드에서는 쓸 수 없습니다.', true],
+    ['이 기능은 터미널에서 쓸 수 있으며, `-p` 모드에서는 쓸 수 없습니다.', '`-p` 모드에서는 쓸 수 없습니다.', true],
+    ['설정을 끄면 `-p` 모드에서는 쓸 수 없습니다.', '`-p` 모드에서는 쓸 수 없습니다.', false],
+  ])('drops a repeated clause only when the earlier sentence asserts it unconditionally: %s', async (first, second, repeated) => {
+    const source = { ...candidate, originalText: '- Works in the terminal. It is unavailable with `-p`.' };
+    const io = transport(input => response(input.sourceItems.map((item, index) => ({ id: item.id, text: index ? second : first }))));
+    const result = await new BedrockChangeExplainer(MODEL, io.client).explain(source);
+    expect(result.items[0].text).toBe(repeated ? first : `${first} ${second}`);
+  });
+
+  it('never cuts a sentence at an English abbreviation while removing repeats', async () => {
+    const source = { ...candidate, originalText: '- VPC connections are available in US East (N. Virginia). Profiles in US East (N. Virginia) must use Controls.' };
+    const texts = ['VPC 연결은 미국 동부(N. Virginia)에서 사용할 수 있습니다.', '미국 동부(N. Virginia)의 프로필은 Controls를 사용해야 합니다. VPC 연결은 미국 동부(N. Virginia)에서 사용할 수 있습니다.'];
+    const io = transport(input => response(input.sourceItems.map((item, index) => ({ id: item.id, text: texts[index] }))));
+    const result = await new BedrockChangeExplainer(MODEL, io.client).explain(source);
+    expect(result.items[0].text).toBe('VPC 연결은 미국 동부(N. Virginia)에서 사용할 수 있습니다. 미국 동부(N. Virginia)의 프로필은 Controls를 사용해야 합니다.');
+  });
+
+  it('asks once more when a description reveals that its change was split', async () => {
+    const source = { ...candidate, originalText: '- Service requests no longer hang when a request stalls; they stop after 15 seconds' };
+    const good = ['서비스 요청이 멈춰도 더 이상 무기한 대기하지 않습니다.', '멈춘 요청은 15초 뒤에 중단됩니다.'];
+    const leaked = '서비스 요청이 멈춰도 더 이상 무기한 대기하지 않으며, 바로 뒤의 part-2와 이어집니다.';
+    const corrections: RequestData['correction'][] = [];
+    const io = transport((input, call) => {
+      corrections.push(input.correction);
+      return response(input.sourceItems.map((item, index) => ({ id: item.id, text: call === 1 && !index ? leaked : good[index] })));
+    });
+    const result = await new BedrockChangeExplainer(MODEL, io.client).explain(source);
+    expect(result.items[0].text).toBe(good.join(' '));
+    expect(io.count()).toBe(3);
+    expect(corrections[1]).toMatchObject({ reason: expect.stringContaining('나뉜'), itemId: expect.stringContaining(':part-1') });
+  });
+
+  it('publishes the explanation when only its wording stays imperfect', async () => {
+    const source = { ...candidate, originalText: '- Service requests no longer hang; they stop after 15 seconds' };
+    const texts = ['서비스 요청이 멈추지 않으며, 그 기준은 다음 부분에서 설명합니다.', '멈춘 요청은 15초 뒤에 중단됩니다.'];
+    const io = transport(input => response(input.sourceItems.map((item, index) => ({ id: item.id, text: texts[index] }))));
+    const result = await new BedrockChangeExplainer(MODEL, io.client).explain(source);
+    expect(isFullChangesComplete(result, source, MODEL)).toBe(true);
   });
 
   it('allows a later part to resolve a code reference from the complete parent context', async () => {

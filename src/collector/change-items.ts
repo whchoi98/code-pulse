@@ -78,6 +78,12 @@ function meaningful(text: string): boolean {
   return false;
 }
 
+// Flattened HTML keeps a link's label but loses its target, so the label alone
+// tells the reader nothing. Labels with a visible target are left untouched.
+const ARROW_LABELS = /(?:^|\s+)(?:(?:(?:Learn|Read) [Mm]ore(?:(?: about|:) [^.!?\n]+?)?|Release notes|Try it now)\s*(?:->|→)(?:\s*·\s*)?)+$/u;
+const BARE_LABEL = /(?:^|(?<=[.!?]["'”’)]*)\s+)(?:Learn|Read) [Mm]ore$/u;
+export const withoutLinkLabels = (text: string) => text.replace(ARROW_LABELS, '').replace(BARE_LABEL, '');
+
 /**
  * Defines the complete source inventory, not a list of selected highlights.
  * Unknown blocks remain paragraphs; losing source text is worse than retaining
@@ -92,10 +98,12 @@ export function extractChangeItems(candidate: { originalTitle: string; originalT
   let fence: Fence | undefined;
   let literalIndent: number | undefined;
 
-  function emit(text: string, literalContent = false): void {
+  function emit(source: string, literalContent = false): void {
+    const text = literalContent ? source : withoutLinkLabels(source);
     if (!literalContent && !meaningful(text)) return;
     const section = headings.map(heading => heading.text).join(' > ') || undefined;
-    const digest = createHash('sha256').update(JSON.stringify([section ?? null, text])).digest('hex').slice(0, 24);
+    // The ID covers the unedited source so stored explanations stay attached.
+    const digest = createHash('sha256').update(JSON.stringify([section ?? null, source])).digest('hex').slice(0, 24);
     const occurrence = (occurrences.get(digest) ?? 0) + 1;
     occurrences.set(digest, occurrence);
     items.push({ id: `change-${digest}-${occurrence}`, section, text });

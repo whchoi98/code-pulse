@@ -205,7 +205,7 @@ const ChatRequest = z.object({
   entryId: z.string().regex(/^[a-z0-9-]{1,128}$/).optional(),
   messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(2000) }).strict()).min(1).max(12),
 }).strict().refine(value => value.messages.every((message, index) => message.role === (index % 2 ? 'assistant' : 'user'))
-  && value.messages.at(-1)!.role === 'user', { message: 'messages must alternate from user to user.' });
+  && value.messages.at(-1)?.role === 'user', { message: 'messages must alternate from user to user.' });
 export type ChatRequest = z.infer<typeof ChatRequest>;
 
 function sourceOf(entry: FeedEntry): ChatSource {

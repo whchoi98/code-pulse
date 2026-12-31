@@ -12,6 +12,13 @@ These entries describe application builds. Git tags and hosted releases are veri
 
 ## [Unreleased]
 
+## [1.5.5] - 2026-12-31
+
+### Fixed
+
+- Remove link labels such as "Learn more" that lost their address from the change lists, and stop explaining them as changes. Korean explanations no longer repeat a sentence or mention how their source was split.
+- Return 400 instead of 500 when the AI agent receives an empty list of messages.
+
 ## [1.5.4] - 2026-12-31
 
 ### Security
@@ -110,6 +117,13 @@ These entries describe application builds. Git tags and hosted releases are veri
 아래 내용은 앱 빌드의 변경 기록입니다. Git 태그와 원격 릴리스는 릴리스 워크플로에서 별도로 확인하며 저장소 주소를 임의로 만들지 않습니다.
 
 ## [Unreleased]
+
+## [1.5.5] - 2026-12-31
+
+### Fixed
+
+- 주소가 사라진 "Learn more" 같은 링크 문구를 변경 목록에서 빼고 변경 사항으로 해설하지 않도록 수정. 한국어 해설에서 같은 문장이 반복되거나 원문을 나눈 과정이 드러나는 문제도 해결
+- AI 에이전트가 빈 질문 목록을 받으면 500이 아닌 400을 반환하도록 수정
 
 ## [1.5.4] - 2026-12-31
 
