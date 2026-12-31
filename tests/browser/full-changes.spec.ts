@@ -177,6 +177,23 @@ test('keeps literal backticks inside inline code with matching delimiter runs', 
   await expect(section(page).locator('img, script')).toHaveCount(0);
 });
 
+test('shows the backtick key in keyboard shortcuts as text beside real inline code', async ({ page }) => {
+  const fullChanges = fullChangesFixture({ sourceCount: 3, items: [
+    { id: 'korean', text: 'Ctrl+`로 터미널을 켜고 끄며, Ctrl+Shift+`로 터미널을 추가합니다.' },
+    { id: 'english', text: 'Ctrl+` toggles the terminal and Ctrl+Shift+` adds one.' },
+    { id: 'mixed', text: '`cd`+`git` 명령과 Ctrl+`K`, Ctrl+` 단축키를 `--mode`와 함께 확인합니다.' },
+  ] });
+  const entry = fullEntry(fullChanges);
+  await useEntries(page, [entry]);
+  await page.goto(`/?entry=${entry.id}`);
+  const items = section(page).locator('.full-change-item');
+  await expect(items).toHaveCount(3);
+  await expect(items.nth(0)).toHaveJSProperty('textContent', fullChanges.items[0].text);
+  await expect(items.nth(1)).toHaveJSProperty('textContent', fullChanges.items[1].text);
+  await expect(items.nth(2)).toHaveJSProperty('textContent', 'cd+git 명령과 Ctrl+K, Ctrl+` 단축키를 --mode와 함께 확인합니다.');
+  expect(await section(page).locator('code').allTextContents()).toEqual(['cd', 'git', 'K', '--mode']);
+});
+
 test('keeps unmatched and differently sized backtick delimiters literal', async ({ page }) => {
   const fullChanges = fullChangesFixture({ sourceCount: 4, items: [
     { id: 'unclosed-double', text: '미완성 ``echo `pwd` 표기를 그대로 표시합니다.' },

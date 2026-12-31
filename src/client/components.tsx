@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BookOpen, Check, Clock3, ExternalLink, Info, LoaderCircle, RefreshCw, X } from 'lucide-react';
+import { backtickShortcut } from '../shared/inline-code';
 import { PRODUCT_IDS, type Feed, type FeedEntry, type ProductId, type PublicFullChanges } from '../shared/types';
 import { displayDate, displayTimestamp, entryTitle, getCollectionState, getFullChangesState, lastSevenDays, officialHref, products } from './lib';
 import { categoryLabel, channelLabel, useLocale } from './i18n';
@@ -242,6 +243,7 @@ function ChangeText({ text }: { text: string }) {
   let position = 0;
   for (let index = 0; index < delimiters.length; index++) {
     const opening = delimiters[index];
+    if (backtickShortcut(text, opening.index)) continue;
     let closingIndex = index + 1;
     while (closingIndex < delimiters.length && delimiters[closingIndex][0] !== opening[0]) closingIndex++;
     // Do not reinterpret an unfinished span's inner backticks as delimiters.

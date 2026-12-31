@@ -1,6 +1,17 @@
 {
-  "version": "1.5.2",
+  "version": "1.5.3",
   "releases": [
+    {
+      "version": "1.5.3",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "category": "Fixed",
+          "en": "Read the backtick in keyboard shortcuts such as Ctrl+` as a key name, not as inline code. Korean explanations for these items now pass validation, and pages show the shortcut in full.",
+          "ko": "Ctrl+` 같은 단축키의 백틱을 코드 표시가 아닌 키 이름으로 읽도록 수정. 이런 항목의 한국어 해설이 검증을 통과하고 화면에도 단축키가 빠짐없이 표시됨"
+        }
+      ]
+    },
     {
       "version": "1.5.2",
       "date": "2026-12-31",

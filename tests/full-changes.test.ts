@@ -150,6 +150,52 @@ describe('complete Korean change inventory', () => {
     expect(isFullChangesComplete(record(source, [text]), source, MODEL)).toBe(accepted);
   });
 
+  // Recorded Kiro Crew 0.9.0 item: both backticks name a key and the official page has no code markup here.
+  const shortcuts = { ...candidate, originalText: 'Terminal: Ctrl+` toggles the terminal and Ctrl+Shift+` adds one, and a tab closes when its shell exits.' };
+
+  it('reads the backtick in a keyboard shortcut as a key name instead of an inline code delimiter', () => {
+    const text = 'Ctrl+`로 터미널을 켜고 끄며, Ctrl+Shift+`로 터미널을 추가합니다. 셸이 종료되면 해당 탭이 닫힙니다.';
+    expect(isFullChangesComplete(record(shortcuts, [text]), shortcuts, MODEL)).toBe(true);
+  });
+
+  it.each([
+    ['a missing shortcut', 'Ctrl+`로 터미널을 켜고 끄며 단축키로 터미널을 추가합니다. 셸이 종료되면 해당 탭이 닫힙니다.'],
+    ['a changed shortcut', 'Ctrl+`로 터미널을 켜고 끄며 Alt+Shift+`로 터미널을 추가합니다. 셸이 종료되면 해당 탭이 닫힙니다.'],
+    ['an invented shortcut', 'Ctrl+`로 터미널을 켜고 끄며 Ctrl+Shift+`로 터미널을 추가합니다. Alt+`로 탭을 닫습니다.'],
+    ['a copied source sentence', `${shortcuts.originalText} 터미널 단축키입니다.`],
+  ])('still rejects %s', (_, text) => {
+    expect(isFullChangesComplete(record(shortcuts, [text]), shortcuts, MODEL)).toBe(false);
+  });
+
+  it.each([
+    ['- Press Ctrl+`K` to open `search`.', 'Ctrl+`K`를 누르면 `search`가 열립니다.', 'Ctrl+K를 누르면 `search`가 열립니다.'],
+    ['- Press Ctrl+`,` to open settings.', 'Ctrl+`,`를 누르면 설정이 열립니다.', '단축키를 누르면 설정이 열립니다.'],
+    ['- Fixed the `bind Ctrl+` prefix.', '`bind Ctrl+` 접두사 오류를 수정했습니다.', '접두사 오류를 수정했습니다.'],
+    ['- Fixed `cd`+`git` chains.', '`cd`와 `git`을 잇는 명령의 오류를 수정했습니다.', '`cd`를 잇는 명령의 오류를 수정했습니다.'],
+  ])('keeps real inline code next to a plus sign protected: %s', (originalText, exact, missing) => {
+    const source = { ...candidate, originalText };
+    expect(isFullChangesComplete(record(source, [exact]), source, MODEL)).toBe(true);
+    expect(isFullChangesComplete(record(source, [missing]), source, MODEL)).toBe(false);
+  });
+
+  it('splits sentences after a shortcut instead of treating the text between two shortcuts as code', () => {
+    const [item] = extractChangeItems({ ...candidate, originalText: 'Ctrl+` toggles the terminal. Ctrl+Shift+` adds one.' });
+    expect(fullChangePartCount(item)).toBe(2);
+  });
+
+  it('names the missing shortcut in the correction request', async () => {
+    const id = extractChangeItems(shortcuts)[0].id;
+    const good = 'Ctrl+`로 터미널을 켜고 끄며, Ctrl+Shift+`로 터미널을 추가합니다. 셸이 종료되면 해당 탭이 닫힙니다.';
+    const corrections: RequestData['correction'][] = [];
+    const { client } = transport((input, call) => {
+      if (input.correction) corrections.push(input.correction);
+      return response([{ id, text: call === 1 ? '터미널 단축키를 추가했습니다. 셸이 종료되면 해당 탭이 닫힙니다.' : good }]);
+    });
+    const result = await new BedrockChangeExplainer(MODEL, client).explain(shortcuts);
+    expect(corrections).toEqual([expect.objectContaining({ itemId: id, missingCodes: ['Ctrl+`', 'Ctrl+Shift+`'] })]);
+    expect(result).toMatchObject({ status: 'ready', items: [{ id, text: good }] });
+  });
+
   it('accepts exact members of explicitly named hook lists without allowing arbitrary path fragments', () => {
     const source = { ...candidate, originalText: 'Fixed PreToolUse/PostToolUse hooks to receive `file_path` as an absolute path for Write/Edit/Read tools.' };
     expect(isFullChangesComplete(record(source, ['`PreToolUse`와 `PostToolUse` 훅이 `file_path`를 절대 경로로 받습니다.']), source, MODEL)).toBe(true);

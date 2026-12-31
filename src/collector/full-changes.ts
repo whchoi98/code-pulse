@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import { z } from 'zod';
+import { backtickShortcut } from '../shared/inline-code.js';
 import type { FullChangeItem, FullChanges } from '../shared/types.js';
 import { extractChangeItems, type SourceChangeItem } from './change-items.js';
 import { DEFAULT_MODEL_ID } from './explanation.js';
@@ -130,8 +131,9 @@ function protectedSourceSyntax(text: string): Uint8Array {
   let code: { start: number; delimiter: string } | undefined;
   for (const match of text.matchAll(/`+/g)) {
     if (mask[match.index]) continue;
-    if (!code) code = { start: match.index, delimiter: match[0] };
-    else if (match[0] === code.delimiter) {
+    if (!code) {
+      if (!backtickShortcut(text, match.index)) code = { start: match.index, delimiter: match[0] };
+    } else if (match[0] === code.delimiter) {
       mask.fill(1, code.start, match.index + match[0].length);
       code = undefined;
     }
@@ -209,13 +211,16 @@ export function fullChangePartCount(source: SourceChangeItem): number {
   return sourceTextParts(source.text).length;
 }
 
-function proseAndCode(text: string, sourceInput = false): { prose: string; codes: string[]; spans: TextSpan[] } {
+function proseAndCode(text: string, sourceInput = false): { prose: string; codes: string[]; shortcuts: string[]; spans: TextSpan[] } {
   const codes: string[] = [];
+  const shortcuts: string[] = [];
   const spans: TextSpan[] = [];
   let prose = '', cursor = 0, delimiter = '', start = 0;
   for (const match of text.matchAll(/`+/g)) {
     const index = match.index;
     if (!delimiter) {
+      const shortcut = backtickShortcut(text, index);
+      if (shortcut) { shortcuts.push(shortcut); continue; }
       prose += text.slice(cursor, index);
       delimiter = match[0];
       start = index + delimiter.length;
@@ -232,9 +237,9 @@ function proseAndCode(text: string, sourceInput = false): { prose: string; codes
   }
   if (delimiter) {
     if (!sourceInput) throw new ChangeValidationError('인라인 코드의 백틱을 닫아야 합니다.');
-    return { prose: prose + text.slice(start - delimiter.length), codes, spans };
+    return { prose: prose + text.slice(start - delimiter.length), codes, shortcuts, spans };
   }
-  return { prose: prose + text.slice(cursor), codes, spans };
+  return { prose: prose + text.slice(cursor), codes, shortcuts, spans };
 }
 
 function codeBoundaries(source: string, offset: number, length: number): boolean {
@@ -320,14 +325,20 @@ function isProseExcerpt(excerpt: string): boolean {
 }
 
 function validateText(item: FullChangeItem, source: SourceChangeItem, modelId: string): void {
-  const { prose, codes } = proseAndCode(item.text);
+  const { prose, codes, shortcuts } = proseAndCode(item.text);
   if (!/[가-힣]/u.test(prose)) throw new ChangeValidationError('각 항목을 한국어 문장으로 설명해야 합니다.');
   if (/[—–·ㆍ•・]/u.test(prose)) throw new ChangeValidationError('한국어 설명의 금지된 구분 기호를 문장이나 조사로 바꿔야 합니다.');
   const evidence = `${source.section ?? ''}\n${source.text}`;
   const original = proseAndCode(source.text, true);
   const retainedCode = new Set(codes);
-  const missingCodes = original.codes.filter(code => !retainedCode.has(code));
-  const unexpectedCodes = codes.filter(code => !containsCode(evidence, code));
+  const missingCodes = [
+    ...original.codes.filter(code => !retainedCode.has(code)),
+    ...original.shortcuts.filter(shortcut => !shortcuts.includes(shortcut)),
+  ];
+  const unexpectedCodes = [
+    ...codes.filter(code => !containsCode(evidence, code)),
+    ...shortcuts.filter(shortcut => !evidence.includes(shortcut)),
+  ];
   const details = { itemId: source.id, missingCodes, unexpectedCodes };
   if (unexpectedCodes.length) throw new ChangeValidationError('원문에서 확인할 수 없는 코드나 명령어입니다.', details);
   if (missingCodes.length) {

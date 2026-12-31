@@ -134,7 +134,9 @@ async function verifyRss(entries, exemplar) {
 function inlineExpectation(text) {
   // Match complete delimiter runs independently of the component's token scan.
   // An unmatched first delimiter leaves the remaining source text literal.
-  const span = /^([^`]*)(`+)(?!`)([\s\S]*?)(?<!`)\2(?!`)/u;
+  // The backtick key in a shortcut such as Ctrl+` is text, not a delimiter.
+  const key = '(?<=\\b(?:Ctrl|Control|Cmd|Command|Alt|Option|Opt|Shift|Meta|Super|Win)\\+)`(?![\\w`-])(?!\\S`)';
+  const span = new RegExp(`^((?:[^\`]|${key})*)(?!${key})(\`+)(?!\`)([\\s\\S]*?)(?<!\`)\\2(?!\`)`, 'iu');
   let rest = text;
   let plain = '';
   const codes = [];
