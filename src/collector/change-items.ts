@@ -80,7 +80,9 @@ function meaningful(text: string): boolean {
 
 // Flattened HTML keeps a link's label but loses its target, so the label alone
 // tells the reader nothing. Labels with a visible target are left untouched.
-const ARROW_LABELS = /(?:^|\s+)(?:(?:(?:Learn|Read) [Mm]ore(?:(?: about|:) [^.!?\n]+?)?|Release notes|Try it now)\s*(?:->|→)(?:\s*·\s*)?)+$/u;
+// A name never crosses an arrow, so repeated labels can be read in only one way.
+const NAME = '(?:(?!->|→)[^.!?\\n])+';
+const ARROW_LABELS = new RegExp(`(?:^|(?<!\\s)\\s+)(?:(?:(?:Learn|Read) [Mm]ore(?:(?: about|:) ${NAME}(?:(?:->|→)\\s*\\|${NAME})*|\\s*)|(?:Release notes|Try it now)\\s*)(?:->|→)(?:\\s*·\\s*)?)+$`, 'u');
 const BARE_LABEL = /(?:^|(?<=[.!?]["'”’)]*)\s+)(?:Learn|Read) [Mm]ore$/u;
 export const withoutLinkLabels = (text: string) => text.replace(ARROW_LABELS, '').replace(BARE_LABEL, '');
 

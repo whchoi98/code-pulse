@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractChangeItems } from '../src/collector/change-items.js';
+import { extractChangeItems, withoutLinkLabels } from '../src/collector/change-items.js';
 import { plainText } from '../src/collector/sources.js';
 
 function extract(originalText: string) {
@@ -358,5 +358,14 @@ describe('complete source change inventory', () => {
 
   it.each(['', ' \n\t\r\n', '#\n\n---\n\n* * *\n\n-\n\n```\n```'])('rejects empty or format-only source %j', source => {
     expect(() => extractChangeItems({ originalTitle: 'A title cannot invent source changes', originalText: source })).toThrow();
+  });
+
+  it.each([
+    ['repeated labels', 'Learn more: a->'.repeat(25)],
+    ['a long gap', `Learn more: a${' '.repeat(60_000)}`],
+  ])('reads %s that never end in an arrow without slowing down', (_, tail) => {
+    const started = performance.now();
+    expect(withoutLinkLabels(`Fixed the editor. ${tail}x`)).toBe(`Fixed the editor. ${tail}x`);
+    expect(performance.now() - started).toBeLessThan(250);
   });
 });
