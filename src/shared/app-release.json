@@ -1,6 +1,17 @@
 {
-  "version": "1.5.3",
+  "version": "1.5.4",
   "releases": [
+    {
+      "version": "1.5.4",
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "category": "Security",
+          "en": "Resolve all known vulnerabilities in the runtime dependencies. Update the web server, validation and feed parsing packages, and use the patched HTML parsing packages ahead of the next cheerio release.",
+          "ko": "실행 의존성의 알려진 취약점을 모두 해결. 웹 서버, 입력 검증, 피드 해석 패키지를 올리고 HTML 해석에는 cheerio의 다음 배포 전까지 수정된 하위 패키지를 사용"
+        }
+      ]
+    },
     {
       "version": "1.5.3",
       "date": "2026-12-31",

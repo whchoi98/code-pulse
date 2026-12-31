@@ -12,6 +12,12 @@ These entries describe application builds. Git tags and hosted releases are veri
 
 ## [Unreleased]
 
+## [1.5.4] - 2026-12-31
+
+### Security
+
+- Resolve all known vulnerabilities in the runtime dependencies. Update the web server, validation and feed parsing packages, and use the patched HTML parsing packages ahead of the next cheerio release.
+
 ## [1.5.3] - 2026-12-31
 
 ### Fixed
@@ -104,6 +110,12 @@ These entries describe application builds. Git tags and hosted releases are veri
 아래 내용은 앱 빌드의 변경 기록입니다. Git 태그와 원격 릴리스는 릴리스 워크플로에서 별도로 확인하며 저장소 주소를 임의로 만들지 않습니다.
 
 ## [Unreleased]
+
+## [1.5.4] - 2026-12-31
+
+### Security
+
+- 실행 의존성의 알려진 취약점을 모두 해결. 웹 서버, 입력 검증, 피드 해석 패키지를 올리고 HTML 해석에는 cheerio의 다음 배포 전까지 수정된 하위 패키지를 사용
 
 ## [1.5.3] - 2026-12-31
 

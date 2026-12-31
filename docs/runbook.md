@@ -196,4 +196,6 @@ S3는 버전 관리를 사용합니다. 잘못된 편집이 공개됐다면 해�
 
 CloudFront에서 ALB까지는 HTTP를 사용합니다. 이 경로는 Prefix List와 전용 헤더로 제한하며, 사용자와 CloudFront 사이에는 HTTPS를 적용합니다.
 
-실행 의존성은 `npm audit --omit=dev`로 검사합니다. 현재 잠금 파일의 CDK에는 개발 전용 `brace-expansion`의 알려진 취약점이 있으며 확인 당시의 버전과 결과는 README와 검증 기록에 있습니다. CDK 입력은 저장소에서 관리하는 설정과 파일 패턴이며 해당 패키지는 실행 이미지에 포함하지 않습니다. 공식 CDK의 수정 릴리스가 나오면 갱신합니다.
+실행 의존성은 `npm audit --omit=dev`로 검사하며 CI도 같은 명령을 실행합니다. `package.json`의 `overrides`는 상위 패키지가 아직 채택하지 않은 수정 버전을 지정합니다. `@fastify/static`에는 `glob` 15를, `cheerio` 1.2.0에는 `css-what` 8, `domutils` 4와 `parse5` 8을 사용합니다. `domutils` 4에는 `cheerio`가 사용하는 `isTag` 등이 없으므로 `vendor/domutils`가 이 함수를 `domhandler`에서 다시 내보냅니다. `domutils` 4를 사용하는 `cheerio`가 배포되면 `cheerio`를 올리고 해당 `overrides`, 직접 의존성 `domutils`, `vendor/domutils`와 `Dockerfile`의 `COPY vendor`를 함께 제거합니다.
+
+현재 잠금 파일의 CDK에는 개발 전용 `brace-expansion`의 알려진 취약점이 있으며 확인 당시의 버전과 결과는 README와 검증 기록에 있습니다. CDK 입력은 저장소에서 관리하는 설정과 파일 패턴이며 해당 패키지는 실행 이미지에 포함하지 않습니다. 공식 CDK의 수정 릴리스가 나오면 갱신합니다.
